@@ -1,0 +1,26 @@
+# ===== 虚拟环境 =====
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== IDE =====
+.idea/
+.vscode/
+
+# ===== 密钥（最重要的一条）=====
+.env
+.env.*
+*.key
+
+# ===== 个人数据 =====
+data/study.db
+data/settings.json
+data/current_session.json
+data/backups/
+
+# ===== 私人文档 =====
+面试素材汇总.md
+面试演示脚本.md
+数据统计.md

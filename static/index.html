@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="mint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>干就完了</title>
+<style>
+:root[data-theme="mint"]    { --primary:#5BAF8F; --primary-soft:#E4F2EC; --bg:#F2F8F5; --ring:rgba(91,175,143,.25); }
+:root[data-theme="sky"]     { --primary:#6B9BD1; --primary-soft:#E3EDF8; --bg:#F2F6FB; --ring:rgba(107,155,209,.25); }
+:root[data-theme="lotus"]   { --primary:#9B8AC4; --primary-soft:#EEEAF7; --bg:#F5F3FA; --ring:rgba(155,138,196,.25); }
+:root[data-theme="apricot"] { --primary:#D99B6C; --primary-soft:#FBEADE; --bg:#FBF5F0; --ring:rgba(217,155,108,.25); }
+:root[data-theme="matcha"]  { --primary:#8FAE6B; --primary-soft:#EBF1E2; --bg:#F5F8F0; --ring:rgba(143,174,107,.25); }
+:root { --text:#2b3440; --text-dim:#78838f; --card:#fff; --line:#e8ebef; --danger:#c0564b; --radius:12px; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin:0; font-family:-apple-system,"Microsoft YaHei","PingFang SC",sans-serif;
+       background:var(--bg); color:var(--text); font-size:14px; transition:background .25s; }
+button { font-family: inherit; cursor: pointer; }
+.hidden { display:none !important; }
+
+.app { display:flex; min-height:100vh; }
+.sidebar { width:208px; flex:0 0 208px; background:var(--card); border-right:1px solid var(--line);
+           padding:22px 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
+.logo { font-size:20px; font-weight:800; letter-spacing:1px; color:var(--primary); padding:4px 10px 20px; }
+.logo small { display:block; font-size:11px; font-weight:400; color:var(--text-dim); letter-spacing:0; margin-top:3px; }
+.nav { display:flex; flex-direction:column; gap:4px; }
+.nav button { display:flex; align-items:center; gap:10px; padding:11px 12px; border:none; background:transparent;
+              border-radius:9px; font-size:14px; color:var(--text); text-align:left; transition:background .15s; }
+.nav button:hover { background:var(--primary-soft); }
+.nav button.active { background:var(--primary-soft); color:var(--primary); font-weight:700; }
+.nav .ico { font-size:16px; width:20px; text-align:center; }
+.sidebar-foot { margin-top:auto; font-size:11px; color:var(--text-dim); padding:10px; line-height:1.6; }
+.main { flex:1; padding:26px 30px 60px; max-width:1180px; }
+.view-title { font-size:19px; font-weight:700; margin:0 0 18px; }
+
+.card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+        padding:20px; margin-bottom:16px; }
+.card h3 { margin:0 0 14px; font-size:14px; font-weight:700; }
+.card h3 .sub { font-weight:400; color:var(--text-dim); font-size:12px; margin-left:8px; }
+.timer-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+
+.badge { display:inline-block; font-size:12px; padding:4px 11px; border-radius:999px;
+         background:var(--primary-soft); color:var(--primary); font-weight:700; }
+.timer-subject { font-size:14px; color:var(--text-dim); margin:12px 0 2px; }
+.timer-display { font-size:52px; font-weight:800; letter-spacing:2px; font-variant-numeric:tabular-nums;
+                 line-height:1.15; margin:6px 0; }
+.timer-display.running { color:var(--primary); }
+.timer-display.paused { color:#d99b6c; }
+.timer-note { font-size:12px; color:var(--text-dim); min-height:18px; }
+
+.field-row { display:flex; gap:8px; margin-top:14px; }
+input[type=text], input[type=datetime-local], select {
+  font-family:inherit; font-size:14px; padding:10px 12px; border:1.5px solid var(--line);
+  border-radius:9px; outline:none; background:#fff; color:var(--text); width:100%; }
+input:focus, select:focus { border-color:var(--primary); box-shadow:0 0 0 3px var(--ring); }
+
+.btn-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+button.btn { border:none; border-radius:9px; padding:11px 20px; font-size:14px; font-weight:700; transition:opacity .15s; }
+button.btn:hover { opacity:.85; }
+button.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-ghost { background:var(--primary-soft); color:var(--primary); }
+.btn-line { background:#fff; color:var(--text-dim); border:1px solid var(--line); }
+.btn-sm { padding:6px 12px; font-size:12px; }
+
+.pie-wrap { display:flex; align-items:center; gap:18px; }
+.pie-box svg { display:block; transform:rotate(-90deg); }
+.legend-item { display:flex; align-items:center; gap:7px; font-size:13px; margin-bottom:7px; }
+.legend-dot { width:10px; height:10px; border-radius:3px; flex:0 0 auto; }
+.legend-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.legend-pct { font-weight:700; font-variant-numeric:tabular-nums; }
+.legend-dur { color:var(--text-dim); font-size:12px; margin-left:6px; }
+
+.bars { display:flex; align-items:flex-end; gap:3px; height:132px; padding-top:16px; }
+.bar-col { flex:1; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+.bar-val { font-size:10px; color:var(--primary); font-weight:700; margin-bottom:3px; }
+.bar-body { width:100%; max-width:26px; border-radius:4px 4px 0 0; min-height:2px; }
+.bar-lbl { font-size:10px; color:var(--text-dim); margin-top:5px; }
+.chart-empty { font-size:13px; color:var(--text-dim); text-align:center; padding:14px 0; }
+
+/* 学习分析摘要（需求⑥） */
+.summary-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.summary-box { background:var(--bg); border-radius:10px; padding:12px 14px; }
+.summary-box .k { font-size:11px; color:var(--text-dim); margin-bottom:4px; }
+.summary-box .v { font-size:18px; font-weight:800; color:var(--primary); font-variant-numeric:tabular-nums; }
+.summary-box .v.small { font-size:14px; }
+
+/* 折线图 */
+.line-chart { width:100%; height:180px; }
+.line-chart text { font-size:10px; fill:var(--text-dim); }
+
+/* 对话区（需求①） */
+.chat-box {
+  max-height: 380px; overflow-y: auto; padding: 6px 2px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.chat-msg { display:flex; gap:8px; }
+.chat-msg.user { flex-direction: row-reverse; }
+.chat-bubble {
+  max-width: 76%; padding: 10px 14px; border-radius: 12px;
+  font-size: 13px; line-height: 1.75; white-space: pre-wrap; word-break: break-word;
+}
+.chat-msg.user .chat-bubble { background: var(--primary); color:#fff; border-bottom-right-radius:4px; }
+.chat-msg.assistant .chat-bubble { background: var(--bg); color: var(--text); border-bottom-left-radius:4px; }
+.chat-meta { font-size:10px; color:var(--text-dim); margin-top:3px; }
+.chat-empty { text-align:center; color:var(--text-dim); font-size:13px; padding:24px 0; }
+
+/* 提醒横幅（需求③⑦） */
+.reminder-bar {
+  position: fixed; left: 50%; top: 14px; transform: translate(-50%, -120%);
+  background: #fff; border: 1.5px solid var(--primary); border-radius: 12px;
+  padding: 12px 18px; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.14); z-index: 95;
+  transition: transform .3s; max-width: 92vw;
+}
+.reminder-bar.show { transform: translate(-50%, 0); }
+.reminder-bar .rb-text { font-size: 13px; font-weight: 600; }
+
+.list-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+table.rec { width:100%; border-collapse:collapse; font-size:13px; }
+table.rec th { text-align:left; font-weight:600; color:var(--text-dim); font-size:12px;
+               padding:8px 10px; border-bottom:1px solid var(--line); }
+table.rec td { padding:9px 10px; border-bottom:1px solid #f4f6f8; vertical-align:middle; }
+table.rec tr:hover td { background:#fafbfc; }
+td.num, th.num { font-variant-numeric:tabular-nums; }
+.idx { color:var(--text-dim); font-size:12px; }
+.rec-subject { font-weight:700; }
+.icon-btn { border:none; background:transparent; font-size:14px; padding:4px 6px; border-radius:6px; opacity:.55; }
+.icon-btn:hover { opacity:1; background:var(--primary-soft); }
+
+tr.edit-row td { background:var(--primary-soft); padding:0; border-bottom:2px solid var(--primary); }
+.edit-box { padding:14px 16px; display:grid; grid-template-columns:repeat(4,1fr) auto; gap:10px; align-items:end; }
+.edit-box label { display:block; font-size:11px; color:var(--text-dim); margin-bottom:4px; }
+
+.setting-block { border-bottom:1px solid var(--line); padding:16px 0; }
+.setting-block:last-child { border-bottom:none; }
+.setting-label { font-weight:700; margin-bottom:4px; }
+.setting-desc { font-size:12px; color:var(--text-dim); margin-bottom:12px; line-height:1.6; }
+.swatches { display:flex; gap:12px; flex-wrap:wrap; }
+.swatch { text-align:center; cursor:pointer; }
+.swatch .dot { width:40px; height:40px; border-radius:11px; margin-bottom:5px; border:3px solid transparent; transition:border-color .15s; }
+.swatch.on .dot { border-color:var(--text); }
+.swatch span { font-size:11px; color:var(--text-dim); }
+.radio-list { display:flex; flex-direction:column; gap:8px; }
+.radio-item { display:flex; align-items:flex-start; gap:9px; cursor:pointer; }
+.radio-item input { margin-top:3px; }
+.radio-item .t { font-size:13px; }
+.radio-item .d { font-size:12px; color:var(--text-dim); }
+
+.mask { position:fixed; inset:0; background:rgba(30,38,48,.42); display:flex; align-items:center;
+        justify-content:center; z-index:50; padding:20px; }
+.dialog { background:#fff; border-radius:14px; padding:22px; width:100%; max-width:440px; box-shadow:0 12px 40px rgba(0,0,0,.18); }
+.dialog h4 { margin:0 0 6px; font-size:16px; }
+.dialog p { font-size:13px; color:var(--text-dim); line-height:1.75; margin:0 0 16px; }
+.dialog .kv { font-size:13px; margin:4px 0; }
+.dialog .kv b { color:var(--text); }
+
+.toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:#2b3440; color:#fff;
+         font-size:13px; padding:11px 20px; border-radius:10px; opacity:0; transition:opacity .25s;
+         pointer-events:none; z-index:90; }
+.toast.show { opacity:.96; }
+.toast.error { background:var(--danger); }
+
+@media (max-width:900px) {
+  .timer-grid { grid-template-columns:1fr; }
+  .sidebar { width:68px; flex:0 0 68px; padding:16px 8px; }
+  .logo { font-size:0; padding:4px 0 16px; text-align:center; }
+  .logo::before { content:"干"; font-size:20px; }
+  .nav button { justify-content:center; padding:12px 0; }
+  .nav button .txt { display:none; }
+  .sidebar-foot { display:none; }
+  .main { padding:18px 14px 50px; }
+  .edit-box { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">干就完了<small>学习计时器</small></div>
+    <nav class="nav">
+      <button data-view="timer" class="active"><span class="ico">⏱</span><span class="txt">开始学习</span></button>
+      <button data-view="history"><span class="ico">📊</span><span class="txt">历史查询</span></button>
+      <button data-view="review"><span class="ico">🤖</span><span class="txt">AI 复盘</span></button>
+      <button data-view="settings"><span class="ico">⚙</span><span class="txt">设置</span></button>
+    </nav>
+    <div class="sidebar-foot" id="sideFoot"></div>
+  </aside>
+
+  <main class="main">
+    <!-- ============ 视图一：开始学习 ============ -->
+    <section id="view-timer">
+      <h2 class="view-title">开始学习</h2>
+      <div class="card">
+        <span class="badge" id="stateBadge">待开始</span>
+        <div class="timer-subject" id="subjectLine">还没有选择科目</div>
+        <div class="timer-display" id="timer">00:00:00</div>
+        <div class="timer-note" id="pausedNote"></div>
+        <div class="field-row" id="subjectRow">
+          <input type="text" id="subjectInput" placeholder="学什么？（如：数学）" maxlength="20" list="subjectList" autocomplete="off">
+          <datalist id="subjectList"></datalist>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnStart">开始计时</button>
+          <button class="btn btn-ghost hidden" id="btnPause">暂停</button>
+          <button class="btn btn-primary hidden" id="btnResume">继续</button>
+          <button class="btn btn-line hidden" id="btnFinish">结束并保存</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>今天 <span class="sub" id="todaySub"></span></h3>
+        <div class="timer-grid">
+          <div>
+            <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px">各科占比</div>
+            <div class="chart-empty hidden" id="pieEmpty">今天还没有记录</div>
+            <div class="pie-wrap" id="pieWrap"><div class="pie-box" id="pieBox"></div><div style="flex:1" id="pieLegend"></div></div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px">学习时段</div>
+            <div class="chart-empty hidden" id="barEmpty">今天还没有记录</div>
+            <div class="bars" id="bars"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 视图二：历史查询 ============ -->
+    <section id="view-history" class="hidden">
+      <h2 class="view-title">历史查询</h2>
+
+      <!-- 学习分析（可跨天，需求⑥） -->
+      <div class="card">
+        <div class="list-head">
+          <h3 style="margin:0">📊 学习分析 <span class="sub" id="trendRangeText"></span></h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="trendRange" style="width:130px">
+              <option value="7">最近 7 天</option>
+              <option value="14">最近 14 天</option>
+              <option value="30">最近 30 天</option>
+              <option value="90">最近 90 天</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" data-chart="pie">饼图</button>
+            <button class="btn btn-ghost btn-sm" data-chart="line">折线图</button>
+            <button class="btn btn-ghost btn-sm" data-chart="subject">科目占比</button>
+          </div>
+        </div>
+        <div class="summary-grid" id="trendSummary"></div>
+        <div id="trendChartBox" style="margin-top:16px"></div>
+      </div>
+
+      <div class="card">
+        <div class="list-head">
+          <div style="display:flex;gap:10px;align-items:center">
+            <span style="font-size:13px;color:var(--text-dim)">日期</span>
+            <select id="dateSelect" style="width:180px"></select>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnAddRec">+ 新增记录</button>
+        </div>
+        <div id="daySummaryLine" style="font-size:13px;color:var(--text-dim);margin-bottom:14px"></div>
+        <div class="timer-grid">
+          <div>
+            <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px">各科占比</div>
+            <div class="chart-empty hidden" id="hPieEmpty">这天没有记录</div>
+            <div class="pie-wrap" id="hPieWrap"><div class="pie-box" id="hPieBox"></div><div style="flex:1" id="hPieLegend"></div></div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px">学习时段</div>
+            <div class="chart-empty hidden" id="hBarEmpty">这天没有记录</div>
+            <div class="bars" id="hBars"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>这天的记录 <span class="sub">点右边的铅笔可以修改</span></h3>
+        <table class="rec">
+          <thead><tr>
+            <th style="width:52px">#</th><th>科目</th><th>开始</th><th>结束</th>
+            <th class="num">学习时长</th><th class="num">其中暂停</th><th style="width:76px"></th>
+          </tr></thead>
+          <tbody id="recBody"></tbody>
+        </table>
+        <div class="chart-empty hidden" id="recEmpty">这天还没有记录</div>
+      </div>
+    </section>
+
+    <!-- ============ 视图三：AI 复盘 ============ -->
+    <section id="view-review" class="hidden">
+      <h2 class="view-title">AI 复盘</h2>
+
+      <div class="card">
+        <h3>学习诊断 <span class="sub">AI 会自己决定调哪些工具去查数据</span></h3>
+        <div class="field-row" style="align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:13px;color:var(--text-dim)">分析过去</span>
+          <input type="number" id="diagDays" value="7" min="1" max="365"
+                 style="width:88px;padding:8px 10px;border:1.5px solid var(--line);border-radius:9px">
+          <span style="font-size:13px;color:var(--text-dim)">天</span>
+          <button class="btn btn-ghost btn-sm" data-days="7">7天</button>
+          <button class="btn btn-ghost btn-sm" data-days="14">14天</button>
+          <button class="btn btn-ghost btn-sm" data-days="30">30天</button>
+          <button class="btn btn-ghost btn-sm" data-days="90">90天</button>
+          <button class="btn btn-primary btn-sm" id="btnDiagnose">生成诊断</button>
+        </div>
+        <div class="timer-note" id="aiLoading" style="margin-top:10px"></div>
+        <div id="aiResult" class="hidden" style="margin-top:14px">
+          <div id="aiAnswer" style="font-size:13px;line-height:1.9;white-space:pre-wrap"></div>
+          <div id="aiRange" style="font-size:11px;color:var(--text-dim);border-top:1px solid var(--line);padding-top:8px;margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="list-head">
+          <h3 style="margin:0">和 AI 聊两句 <span class="sub">告诉它数据里没有的事，比如"面试已经考完了"</span></h3>
+          <button class="btn btn-line btn-sm" id="btnClearChat">清空对话</button>
+        </div>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="field-row" style="margin-top:12px">
+          <input type="text" id="chatInput" placeholder="说点什么…（按回车发送）" maxlength="500" autocomplete="off">
+          <button class="btn btn-primary" id="btnSendChat" style="flex:0 0 auto">发送</button>
+        </div>
+        <div class="timer-note" id="chatHint" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <!-- ============ 视图四：设置 ============ -->
+    <section id="view-settings" class="hidden">
+      <h2 class="view-title">设置</h2>
+      <div class="card">
+        <div class="setting-block">
+          <div class="setting-label">主题配色</div>
+          <div class="setting-desc">选一个看着舒服的。改完立刻生效，下次打开还记得。</div>
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">自动保存间隔</div>
+          <div class="setting-desc">程序会定时把"正在进行的计时"写进存档。间隔越短，意外关闭时恢复得越准，但写磁盘更频繁（费电）。</div>
+          <div class="radio-list" id="hbList"></div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">AI 诊断默认分析天数</div>
+          <div class="setting-desc">点"生成学习诊断"时，默认回看多少天。</div>
+          <div class="radio-list" id="daysList"></div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">计时器显示格式</div>
+          <div class="setting-desc">大数字显示到秒，还是只显示分。</div>
+          <div class="radio-list" id="fmtList"></div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">AI 模型</div>
+          <div class="setting-desc">留空 = 自动选一个能用的。想更聪明可以选 v4-pro（更贵）。</div>
+          <div class="radio-list" id="modelList"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>数据</h3>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn btn-ghost" id="btnExport">导出 CSV（Excel 可打开）</button>
+          <button class="btn btn-ghost" id="btnBackup">立即备份数据库</button>
+          <button class="btn btn-line" id="btnReloadBackups">刷新备份列表</button>
+        </div>
+        <div id="backupList" style="margin-top:14px;font-size:12px;color:var(--text-dim);line-height:1.9"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="mask hidden" id="recoverMask">
+  <div class="dialog">
+    <h4>发现一段没结束的计时</h4>
+    <p>上次程序关闭时，还有一段学习没有保存。你要怎么处理？</p>
+    <div class="kv">科目：<b id="rcSubject"></b></div>
+    <div class="kv">开始时间：<b id="rcBegin"></b></div>
+    <div class="kv">程序关闭时间：<b id="rcLast"></b></div>
+    <div class="kv">期间已学：<b id="rcLearned"></b></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="rcContinue">继续计时</button>
+      <button class="btn btn-ghost" id="rcFinish">结束并保存</button>
+      <button class="btn btn-line" id="rcDiscard">放弃这段</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const COLORS = ["#5BAF8F","#6B9BD1","#9B8AC4","#D99B6C","#8FAE6B","#c0564b","#4fa3a5","#b58fb0"];
+const THEMES = [
+  { key:"mint", name:"薄荷", color:"#5BAF8F" },
+  { key:"sky", name:"天青", color:"#6B9BD1" },
+  { key:"lotus", name:"藕荷", color:"#9B8AC4" },
+  { key:"apricot", name:"杏橙", color:"#D99B6C" },
+  { key:"matcha", name:"抹茶", color:"#8FAE6B" }
+];
+
+let toastTimer = null;
+function toast(msg, isError) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isError ? " error" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = "toast"; }, 2600);
+}
+function pad(n) { return String(n).padStart(2, "0"); }
+function fmtClock(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  return pad(Math.floor(sec/3600)) + ":" + pad(Math.floor(sec%3600/60)) + ":" + pad(sec%60);
+}
+function fmtMinute(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60);
+  return h > 0 ? (h + " 小时 " + m + " 分") : (m + " 分");
+}
+function jsonPost(b) { return { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b) }; }
+function jsonPut(b) { return { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b) }; }
+async function api(path, options) {
+  const resp = await fetch(path, options);
+  let data = null;
+  try { data = await resp.json(); } catch (e) { data = null; }
+  if (!resp.ok) throw new Error((data && data.detail) ? data.detail : ("请求失败 " + resp.status));
+  return data;
+}
+
+let settings = { theme:"mint", heartbeat:300, diagnosis_days:7, time_format:"sec", model:"" };
+let state = null, baseElapsed = 0, baseStamp = 0;
+let currentDay = "", editingId = null, addingNew = false, recoveryShown = false;
+let lastState = null;      // 用来判断"状态刚刚变化"，避免轮询时覆盖用户正在输入的科目
+
+/* ---------- 视图切换 ---------- */
+function showView(name) {
+  ["timer","history","review","settings"].forEach(v => $("view-"+v).classList.toggle("hidden", v !== name));
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "history") { loadDates(); loadTrend(); }
+  if (name === "review") loadChat();
+  if (name === "settings") renderSettings();
+}
+document.querySelectorAll(".nav button").forEach(b => { b.onclick = () => showView(b.dataset.view); });
+function applyTheme(t) { document.documentElement.setAttribute("data-theme", t || "mint"); }
+
+/* ---------- 表盘 ---------- */
+function updateClock() {
+  if (!state) return;
+  state.elapsed = (state.state === "running") ? baseElapsed + (Date.now() - baseStamp)/1000 : baseElapsed;
+  const el = $("timer");
+  if (!el) return;
+  el.textContent = (settings.time_format === "min")
+    ? (Math.floor((state.elapsed||0)/60) + " 分")
+    : fmtClock(state.elapsed);
+}
+setInterval(updateClock, 200);
+
+function applyState(data) {
+  state = data;
+  baseElapsed = data.elapsed || 0;
+  baseStamp = Date.now();
+  if (data.settings) {
+    settings = data.settings;
+    applyTheme(settings.theme);
+  }
+  renderTimer();
+  if (data.recovery) showRecovery(data.recovery);
+}
+
+function renderTimer() {
+  if (!state) return;
+  $("sideFoot").textContent = "服务器时间 " + state.server_time;
+  $("stateBadge").textContent = state.state_cn;
+  $("subjectLine").textContent = state.subject ? "科目：" + state.subject : "还没有选择科目";
+  $("timer").className = "timer-display " + (state.state === "running" ? "running" : (state.state === "paused" ? "paused" : ""));
+  $("pausedNote").textContent = state.paused_total > 0
+    ? "其中暂停了 " + Math.floor(state.paused_total) + " 秒（不计入学习时长）" : "";
+
+  const running = state.state === "running", paused = state.state === "paused";
+  const ready = (state.state === "ready" || state.state === "finished");
+  $("subjectRow").classList.toggle("hidden", !ready);
+  $("btnStart").classList.toggle("hidden", !ready);
+  $("btnStart").textContent = state.state === "finished" ? "再学一段" : "开始计时";
+  $("btnPause").classList.toggle("hidden", !running);
+  $("btnResume").classList.toggle("hidden", !paused);
+  $("btnFinish").classList.toggle("hidden", !(running || paused));
+
+  // ---- 科目输入框：只在"状态刚变化"时动它 ----
+  // 以前每次轮询都无条件写入，会把用户正在打的字冲掉（打"财经"变成"python财经"）。
+  const changed = (lastState !== state.state);
+  const box = $("subjectInput");
+  if (changed) {
+    if (state.state === "finished" && state.subject) {
+      box.value = "";                                   // 刚结束：清空，方便输入新科目
+      box.placeholder = "下一段学什么？（上一段：" + state.subject + "）";
+    } else if (state.state === "ready" && state.subject) {
+      box.value = state.subject;                        // 待开始：预填上次的科目
+      box.placeholder = "学什么？（如：数学）";
+    }
+  }
+  lastState = state.state;
+
+  const today = state.today, has = today.items && today.items.length > 0;
+  $("todaySub").textContent = has ? ("共 " + today.sessions + " 段，合计 " + fmtClock(today.total_sec)) : "还没有记录";
+  $("pieEmpty").classList.toggle("hidden", has);
+  $("pieWrap").classList.toggle("hidden", !has);
+  $("barEmpty").classList.toggle("hidden", has);
+  renderPie(has ? today.by_subject : {}, has ? today.total_sec : 0, "pieBox", "pieLegend");
+  renderBars(state.hourly, "bars");
+}
+
+/* ---------- 饼图 ---------- */
+const PIE_R = 44, PIE_C = 2 * Math.PI * PIE_R;
+function renderPie(bySubject, totalSec, boxId, legendId) {
+  const box = $(boxId), legend = $(legendId);
+  const entries = Object.keys(bySubject || {}).map(k => [k, bySubject[k]]).sort((a,b) => b[1]-a[1]);
+  if (!entries.length || !totalSec) { box.innerHTML = ""; legend.innerHTML = ""; return; }
+  let offset = 0;
+  const arcs = entries.map(([name, sec], i) => {
+    const len = PIE_C * (sec / totalSec);
+    const color = COLORS[i % COLORS.length];
+    const arc = '<circle cx="60" cy="60" r="' + PIE_R + '" fill="none" stroke="' + color +
+      '" stroke-width="24" stroke-dasharray="' + len + ' ' + (PIE_C - len) +
+      '" stroke-dashoffset="' + (-offset) + '"></circle>';
+    offset += len;
+    return arc;
+  }).join("");
+  box.innerHTML = '<svg width="120" height="120" viewBox="0 0 120 120">' +
+    '<circle cx="60" cy="60" r="' + PIE_R + '" fill="none" stroke="#eef1f4" stroke-width="24"></circle>' +
+    '<g transform="rotate(-90 60 60)">' + arcs + '</g></svg>';
+  legend.innerHTML = entries.map(([name, sec], i) =>
+    '<div class="legend-item"><span class="legend-dot" style="background:' + COLORS[i % COLORS.length] + '"></span>' +
+    '<span class="legend-name">' + name + '</span>' +
+    '<span class="legend-pct">' + (Math.round(sec/totalSec*1000)/10) + '%</span>' +
+    '<span class="legend-dur">' + fmtMinute(sec) + '</span></div>').join("");
+}
+
+/* ---------- 柱状图 ---------- */
+function renderBars(hourly, boxId) {
+  const box = $(boxId);
+  if (!box) return;
+  if (!hourly || !hourly.hours || !hourly.hours.length) { box.innerHTML = ""; return; }
+  const max = Math.max.apply(null, hourly.hours.map(h => h.sec));
+  const nowHour = new Date().getHours();
+  box.innerHTML = hourly.hours.map(h => {
+    const height = h.sec > 0 ? Math.max(8, (max > 0 ? h.sec/max : 0) * 100) : 2;
+    return '<div class="bar-col" title="' + h.label + " 学习 " + (h.text || "0秒") + '">' +
+      '<div class="bar-val">' + (h.sec > 0 ? h.minutes + "分" : "") + '</div>' +
+      '<div class="bar-body" style="height:' + height + '%;background:' + (h.sec > 0 ? "var(--primary)" : "#e4e7ec") + '"></div>' +
+      '<div class="bar-lbl"' + (h.hour === nowHour ? ' style="color:var(--primary);font-weight:700"' : '') + '>' + h.hour + '</div></div>';
+  }).join("");
+}
+
+/* ---------- 轮询 ---------- */
+async function poll() {
+  try { applyState(await api("/api/state")); }
+  catch (e) { $("sideFoot").textContent = "⚠ 连接已断开"; }
+}
+
+/* ---------- 计时按钮 ---------- */
+$("btnStart").onclick = async () => {
+  const s = $("subjectInput").value.trim();
+  if (!s) { toast("先输入学什么科目", true); return; }
+  try { applyState(await api("/api/start", jsonPost({ subject: s }))); } catch (e) { toast(e.message, true); }
+};
+$("btnPause").onclick  = async () => { try { applyState(await api("/api/pause", { method:"POST" })); } catch (e) { toast(e.message, true); } };
+$("btnResume").onclick = async () => { try { applyState(await api("/api/resume", { method:"POST" })); } catch (e) { toast(e.message, true); } };
+$("btnFinish").onclick = async () => {
+  // 如果这段已经很长，先确认（防止忘了暂停导致记下超长记录）
+  const secs = state ? (state.elapsed || 0) : 0;
+  if (secs >= 2 * 3600) {
+    if (!confirm("这段已经学了 " + fmtMinute(secs) + "，确定要保存吗？\n（如果中间忘了暂停，可以先取消，再去历史里修改）")) return;
+  }
+  try {
+    const d = await api("/api/finish", { method:"POST" });
+    applyState(d);
+    let msg = "已保存：" + d.saved_subject + " " + d.saved_duration;
+    if (d.split_count > 1) msg += "（跨零点已拆成 " + d.split_count + " 条）";
+    toast(msg);
+  } catch (e) { toast(e.message, true); }
+};
+$("subjectInput").addEventListener("keydown", e => { if (e.key === "Enter") $("btnStart").click(); });
+
+/* ---------- AI 诊断（需求②：可选分析天数） ---------- */
+document.querySelectorAll("button[data-days]").forEach(b => {
+  b.onclick = () => { $("diagDays").value = b.dataset.days; };
+});
+
+$("btnDiagnose").onclick = async () => {
+  const days = parseInt($("diagDays").value, 10);
+  if (!days || days < 1 || days > 365) { toast("天数要在 1 到 365 之间", true); return; }
+
+  const btn = $("btnDiagnose");
+  btn.disabled = true; btn.textContent = "分析中…";
+  $("aiLoading").textContent = "⏳ AI 正在读你最近 " + days + " 天的数据…（可能要 10-40 秒）";
+  $("aiResult").classList.add("hidden");
+  try {
+    const d = await api("/api/diagnosis?days=" + days, { method:"POST" });
+    $("aiAnswer").textContent = d.answer || "（AI 没有返回内容）";
+    $("aiRange").textContent = "分析范围：" + d.range + " · 模型 " + d.model + " · 自主调用工具 " + d.tool_calls + " 次";
+    $("aiResult").classList.remove("hidden");
+    toast("诊断已生成");
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "生成诊断"; $("aiLoading").textContent = ""; }
+};
+
+/* ---------- 恢复提示 ---------- */
+function showRecovery(info) {
+  if (recoveryShown) return;
+  recoveryShown = true;
+  $("rcSubject").textContent = info.subject || "未命名";
+  $("rcBegin").textContent = info.begun_at;
+  $("rcLast").textContent = info.last_seen;
+  $("rcLearned").textContent = info.learned_text;
+  $("recoverMask").classList.remove("hidden");
+}
+$("rcContinue").onclick = async () => {
+  try { applyState(await api("/api/recover/continue", { method:"POST" })); $("recoverMask").classList.add("hidden"); toast("已恢复计时"); }
+  catch (e) { toast(e.message, true); }
+};
+$("rcFinish").onclick = async () => {
+  try { const d = await api("/api/recover/finish", { method:"POST" }); applyState(d); $("recoverMask").classList.add("hidden"); toast("已保存：" + d.saved_duration); }
+  catch (e) { toast(e.message, true); }
+};
+$("rcDiscard").onclick = async () => {
+  try { await api("/api/recover/discard", { method:"POST" }); $("recoverMask").classList.add("hidden"); toast("已放弃这段记录"); }
+  catch (e) { toast(e.message, true); }
+};
+
+/* ---------- 历史查询 ---------- */
+async function loadDates(selectDate) {
+  try {
+    const data = await api("/api/dates");
+    const dates = data.dates.slice();
+    if (!dates.length) dates.push(data.today);
+    $("dateSelect").innerHTML = dates.map(d =>
+      '<option value="' + d + '">' + d + (d === data.today ? "（今天）" : "") + '</option>').join("");
+    const want = selectDate || currentDay || dates[0];
+    $("dateSelect").value = dates.indexOf(want) >= 0 ? want : dates[0];
+    currentDay = $("dateSelect").value;
+    loadDay(currentDay);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadDay(date) {
+  try {
+    const d = await api("/api/day?date=" + encodeURIComponent(date));
+    currentDay = date;
+    const has = d.items.length > 0;
+    $("daySummaryLine").textContent = d.date + "：共 " + d.sessions + " 段，合计 " + fmtClock(d.total_sec);
+    $("hPieEmpty").classList.toggle("hidden", has);
+    $("hPieWrap").classList.toggle("hidden", !has);
+    $("hBarEmpty").classList.toggle("hidden", has);
+    $("recEmpty").classList.toggle("hidden", has || addingNew);
+    renderPie(has ? d.by_subject : {}, has ? d.total_sec : 0, "hPieBox", "hPieLegend");
+    renderBars(d.hourly, "hBars");
+    renderRecords(d.items);
+  } catch (e) { toast(e.message, true); }
+}
+
+function renderRecords(items) {
+  let html = items.map((r, i) => {
+    const row = '<tr><td class="idx">' + (i+1) + '</td>' +
+      '<td class="rec-subject">' + r.subject + '</td>' +
+      '<td class="num">' + r.start + '</td><td class="num">' + r.end + '</td>' +
+      '<td class="num">' + r.duration + '</td>' +
+      '<td class="num" style="color:var(--text-dim)">' + (r.paused_sec > 0 ? r.paused : "-") + '</td>' +
+      '<td><button class="icon-btn" onclick="startEdit(' + r.id + ')">✏️</button>' +
+      '<button class="icon-btn" onclick="removeRec(' + r.id + ')">🗑</button></td></tr>';
+    return (editingId === r.id) ? row + '<tr class="edit-row"><td colspan="7">' + editBoxHtml(r) + '</td></tr>' : row;
+  }).join("");
+  if (addingNew) {
+    html = '<tr class="edit-row"><td colspan="7">' +
+      editBoxHtml({ id:null, subject:"", start_time:currentDay+" 09:00:00", end_time:currentDay+" 10:00:00", paused_sec:0 }) +
+      '</td></tr>' + html;
+  }
+  $("recBody").innerHTML = html;
+}
+
+function editBoxHtml(r) {
+  const st = (r.start_time || "").replace(" ", "T").slice(0,16);
+  const et = (r.end_time || "").replace(" ", "T").slice(0,16);
+  return '<div class="edit-box">' +
+    '<div><label>科目</label><input type="text" id="edSubject" value="' + (r.subject||"") + '"></div>' +
+    '<div><label>开始时间</label><input type="datetime-local" id="edStart" value="' + st + '"></div>' +
+    '<div><label>结束时间</label><input type="datetime-local" id="edEnd" value="' + et + '"></div>' +
+    '<div><label>暂停秒数</label><input type="text" id="edPaused" value="' + Math.round(r.paused_sec||0) + '"></div>' +
+    '<div><button class="btn btn-primary btn-sm" onclick="saveEdit(' + (r.id === null ? "null" : r.id) + ')">保存</button> ' +
+    '<button class="btn btn-line btn-sm" onclick="cancelEdit()">取消</button></div></div>';
+}
+
+function startEdit(id) { editingId = id; addingNew = false; loadDay(currentDay); }
+function cancelEdit() { editingId = null; addingNew = false; loadDay(currentDay); }
+
+async function saveEdit(id) {
+  const subject = $("edSubject").value.trim();
+  const s = $("edStart").value, e = $("edEnd").value;
+  const paused = parseFloat($("edPaused").value) || 0;
+  if (!subject) { toast("科目不能为空", true); return; }
+  if (!s || !e) { toast("开始和结束时间都要填", true); return; }
+
+  // 需求④：结束时间不能早于开始时间。
+  // 前端先拦一道给提示，后端还有一道硬校验（防绕过）。
+  if (e <= s) {
+    alert("时间有问题\n\n结束时间（" + e.replace("T", " ") + "）不能早于或等于开始时间（" + s.replace("T", " ") + "）。\n\n请检查后再保存。");
+    return;
+  }
+
+  const body = { subject: subject, start_time: s.replace("T"," ") + ":00",
+                 end_time: e.replace("T"," ") + ":00", paused_sec: paused };
+  try {
+    if (id === null) { await api("/api/sessions", jsonPost(body)); toast("已新增记录"); }
+    else { await api("/api/sessions/" + id, jsonPut(body)); toast("已修改记录"); }
+    editingId = null; addingNew = false;
+    loadDay(currentDay);
+  } catch (err) { toast(err.message, true); }
+}
+
+async function removeRec(id) {
+  if (!confirm("确定删除这条记录吗？删了就找不回来了。")) return;
+  try { await api("/api/sessions/" + id, { method:"DELETE" }); toast("已删除"); loadDay(currentDay); }
+  catch (e) { toast(e.message, true); }
+}
+
+$("dateSelect").onchange = () => loadDay($("dateSelect").value);
+$("btnAddRec").onclick = () => { addingNew = true; editingId = null; loadDay(currentDay); };
+
+/* ---------- 设置页 ---------- */
+function renderSettings() {
+  $("swatches").innerHTML = THEMES.map(t =>
+    '<div class="swatch' + (settings.theme === t.key ? " on" : "") + '" data-k="' + t.key + '">' +
+    '<div class="dot" style="background:' + t.color + '"></div><span>' + t.name + '</span></div>').join("");
+  document.querySelectorAll(".swatch").forEach(el => {
+    el.onclick = async () => {
+      applyTheme(el.dataset.k); settings.theme = el.dataset.k; renderSettings();
+      try { settings = await api("/api/settings", jsonPost({ theme: el.dataset.k })); } catch (e) {}
+    };
+  });
+
+  const HBS = [
+    { v:5, t:"每 5 秒", d:"最安全：进程被强杀也几乎不丢时间。写磁盘最频繁。" },
+    { v:300, t:"每 5 分钟", d:"推荐：安全和写入次数的平衡。" },
+    { v:600, t:"每 10 分钟", d:"最省电：意外关闭最多丢 10 分钟。" }
+  ];
+  $("hbList").innerHTML = HBS.map(o =>
+    '<label class="radio-item"><input type="radio" name="hb" value="' + o.v + '"' + (settings.heartbeat === o.v ? " checked" : "") +
+    '><span><span class="t">' + o.t + '</span><br><span class="d">' + o.d + '</span></span></label>').join("");
+  document.querySelectorAll('input[name=hb]').forEach(r => { r.onchange = () => saveSetting({ heartbeat: parseInt(r.value,10) }); });
+
+  const DS = [{ v:7, t:"7 天" }, { v:14, t:"14 天" }, { v:30, t:"30 天" }];
+  $("daysList").innerHTML = DS.map(o =>
+    '<label class="radio-item"><input type="radio" name="ds" value="' + o.v + '"' + (settings.diagnosis_days === o.v ? " checked" : "") +
+    '><span class="t">' + o.t + '</span></label>').join("");
+  document.querySelectorAll('input[name=ds]').forEach(r => { r.onchange = () => saveSetting({ diagnosis_days: parseInt(r.value,10) }); });
+
+  const FS = [{ v:"sec", t:"显示到秒（00:12:34）" }, { v:"min", t:"只显示到分（12 分）" }];
+  $("fmtList").innerHTML = FS.map(o =>
+    '<label class="radio-item"><input type="radio" name="fmt" value="' + o.v + '"' + (settings.time_format === o.v ? " checked" : "") +
+    '><span class="t">' + o.t + '</span></label>').join("");
+  document.querySelectorAll('input[name=fmt]').forEach(r => { r.onchange = () => saveSetting({ time_format: r.value }); });
+
+  const MS = [
+    { v:"", t:"自动（推荐）", d:"程序自己挑一个当前可用的模型" },
+    { v:"deepseek-flash", t:"deepseek-flash", d:"便宜、快" },
+    { v:"deepseek-v4-pro", t:"deepseek-v4-pro", d:"更强，但更贵" }
+  ];
+  $("modelList").innerHTML = MS.map(o =>
+    '<label class="radio-item"><input type="radio" name="mdl" value="' + o.v + '"' + (settings.model === o.v ? " checked" : "") +
+    '><span><span class="t">' + o.t + '</span><br><span class="d">' + o.d + '</span></span></label>').join("");
+  document.querySelectorAll('input[name=mdl]').forEach(r => { r.onchange = () => saveSetting({ model: r.value }); });
+
+  loadBackups();
+}
+
+async function saveSetting(patch) {
+  try { settings = await api("/api/settings", jsonPost(patch)); toast("已保存"); } catch (e) { toast(e.message, true); }
+}
+
+async function loadBackups() {
+  try {
+    const d = await api("/api/backups");
+    $("backupList").innerHTML = d.items.length
+      ? "已有备份：<br>" + d.items.map(b => "· " + b.file + "（" + b.size_kb + " KB，" + b.time + "）").join("<br>")
+      : "还没有备份。建议定期点一下「立即备份数据库」。";
+  } catch (e) { $("backupList").textContent = "读取备份列表失败"; }
+}
+
+$("btnExport").onclick = () => { window.location.href = "/api/export/csv"; };
+$("btnBackup").onclick = async () => {
+  try { const d = await api("/api/backup", { method:"POST" }); toast("已备份：" + d.file); loadBackups(); }
+  catch (e) { toast(e.message, true); }
+};
+$("btnReloadBackups").onclick = loadBackups;
+
+/* =====================================================================
+   科目下拉（避免 python / Python / py 变成三个科目）
+   ===================================================================== */
+async function loadSubjects() {
+  try {
+    const d = await api("/api/subjects");
+    $("subjectList").innerHTML = d.subjects.map(s => '<option value="' + s + '"></option>').join("");
+  } catch (e) { /* 拉不到就不显示下拉，不影响手动输入 */ }
+}
+
+/* =====================================================================
+   AI 复盘对话（需求①）
+   ===================================================================== */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+async function loadChat() {
+  try {
+    const d = await api("/api/chat");
+    const box = $("chatBox");
+    if (!d.messages.length) {
+      box.innerHTML = '<div class="chat-empty">还没有对话。可以告诉 AI 一些「数据里看不到」的事，<br>比如「面试已经考完了」「这周在忙论文」。</div>';
+      return;
+    }
+    box.innerHTML = d.messages.map(m =>
+      '<div class="chat-msg ' + (m.role === "user" ? "user" : "assistant") + '">' +
+      '<div class="chat-bubble">' + escapeHtml(m.content) + '</div></div>').join("");
+    box.scrollTop = box.scrollHeight;
+  } catch (e) { $("chatBox").innerHTML = '<div class="chat-empty">读取对话失败</div>'; }
+}
+
+async function sendChat() {
+  const input = $("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const btn = $("btnSendChat");
+  btn.disabled = true;
+  $("chatHint").textContent = "⏳ AI 正在想…（可能要 10-30 秒）";
+  input.value = "";
+
+  const box = $("chatBox");
+  if (box.querySelector(".chat-empty")) box.innerHTML = "";
+  box.innerHTML += '<div class="chat-msg user"><div class="chat-bubble">' + escapeHtml(text) + '</div></div>';
+  box.scrollTop = box.scrollHeight;
+
+  try {
+    const d = await api("/api/chat", jsonPost({ message: text }));
+    box.innerHTML += '<div class="chat-msg assistant"><div class="chat-bubble">' + escapeHtml(d.reply) + '</div></div>';
+    box.scrollTop = box.scrollHeight;
+    $("chatHint").textContent = "模型 " + d.model + " · 调用了 " + d.tool_calls + " 次工具";
+  } catch (e) {
+    $("chatHint").textContent = "";
+    toast(e.message, true);
+    loadChat();
+  } finally {
+    btn.disabled = false;
+    input.focus();
+  }
+}
+
+$("btnSendChat").onclick = sendChat;
+$("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
+$("btnClearChat").onclick = async () => {
+  if (!confirm("确定清空所有对话吗？")) return;
+  try { await api("/api/chat", { method: "DELETE" }); loadChat(); toast("已清空"); }
+  catch (e) { toast(e.message, true); }
+};
+
+/* =====================================================================
+   学习分析：趋势 + 摘要 + 图表切换（需求⑥）
+   ===================================================================== */
+let trendData = null;
+let trendChart = "line";
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+async function loadTrend() {
+  const days = parseInt($("trendRange").value, 10) || 7;
+  try {
+    const d = await api("/api/trend?start=" + daysAgo(days - 1) + "&end=" + todayStr());
+    trendData = d;
+    $("trendRangeText").textContent = "（" + d.start + " 至 " + d.end + "）";
+    renderTrendSummary(d);
+    renderTrendChart();
+  } catch (e) { toast(e.message, true); }
+}
+
+function renderTrendSummary(d) {
+  $("trendSummary").innerHTML =
+    '<div class="summary-box"><div class="k">总学习时长</div><div class="v">' + fmtMinute(d.total_sec) + '</div></div>' +
+    '<div class="summary-box"><div class="k">日均</div><div class="v">' + fmtMinute(d.avg_sec || 0) + '</div></div>' +
+    '<div class="summary-box"><div class="k">有记录天数</div><div class="v">' + d.active_days + ' / ' + d.days.length + '</div></div>' +
+    '<div class="summary-box"><div class="k">最多的一天</div><div class="v small">' + bestDayText(d) + '</div></div>';
+}
+
+function bestDayText(d) {
+  if (!d.days.length) return "—";
+  const best = d.days.reduce((a, b) => (b.sec > a.sec ? b : a), d.days[0]);
+  return best.sec > 0 ? (best.date.slice(5) + "（" + fmtMinute(best.sec) + "）") : "—";
+}
+
+function renderTrendChart() {
+  if (!trendData) return;
+  if (trendChart === "line") {
+    $("trendChartBox").innerHTML = renderLineChart(trendData.days);
+  } else if (trendChart === "pie") {
+    renderTrendPie();
+  } else {
+    $("trendChartBox").innerHTML = renderTrendBars(trendData.days);
+  }
+}
+
+function renderLineChart(days) {
+  if (!days.length) return '<div class="chart-empty">没有数据</div>';
+  const W = 900, H = 180, padL = 46, padR = 14, padT = 14, padB = 28;
+  const max = Math.max.apply(null, days.map(d => d.sec).concat([1]));
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const stepX = days.length > 1 ? innerW / (days.length - 1) : 0;
+
+  const pts = days.map((d, i) => [padL + stepX * i, padT + innerH - (d.sec / max) * innerH]);
+  const path = pts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const area = path + " L" + pts[pts.length - 1][0].toFixed(1) + " " + (padT + innerH) +
+    " L" + pts[0][0].toFixed(1) + " " + (padT + innerH) + " Z";
+
+  const labelStep = Math.max(1, Math.ceil(days.length / 8));
+  const labels = days.map((d, i) => {
+    if (i % labelStep !== 0 && i !== days.length - 1) return "";
+    return '<text x="' + (padL + stepX * i) + '" y="' + (H - 8) + '" text-anchor="middle">' + d.date.slice(5) + '</text>';
+  }).join("");
+
+  const yTicks = [0, 0.5, 1].map(r => {
+    const y = padT + innerH - r * innerH;
+    return '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + Math.round(max * r / 60) + '分</text>' +
+      '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#eef1f4" stroke-width="1"></line>';
+  }).join("");
+
+  const dots = pts.map((p, i) => days[i].sec > 0
+    ? '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="var(--primary)"><title>' +
+      days[i].date + "：" + fmtMinute(days[i].sec) + '</title></circle>'
+    : "").join("");
+
+  return '<svg class="line-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+    yTicks +
+    '<path d="' + area + '" fill="var(--primary-soft)" opacity="0.6"></path>' +
+    '<path d="' + path + '" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round"></path>' +
+    dots + labels + '</svg>';
+}
+
+function renderTrendBars(days) {
+  if (!days.length) return '<div class="chart-empty">没有数据</div>';
+  const max = Math.max.apply(null, days.map(d => d.sec).concat([1]));
+  return '<div class="bars" style="height:160px">' + days.map(d => {
+    const h = d.sec > 0 ? Math.max(6, (d.sec / max) * 100) : 2;
+    return '<div class="bar-col" title="' + d.date + "：" + fmtMinute(d.sec) + '">' +
+      '<div class="bar-val">' + (d.sec > 0 ? Math.round(d.minutes) + "分" : "") + '</div>' +
+      '<div class="bar-body" style="height:' + h + '%;background:' + (d.sec > 0 ? "var(--primary)" : "#e4e7ec") + '"></div>' +
+      '<div class="bar-lbl">' + d.date.slice(5) + '</div></div>';
+  }).join("") + '</div>';
+}
+
+async function renderTrendPie() {
+  if (!trendData) return;
+  try {
+    const h = await api("/api/history?limit=500");
+    const bySub = {};
+    h.items.forEach(it => {
+      if (it.date >= trendData.start && it.date <= trendData.end) {
+        bySub[it.subject] = (bySub[it.subject] || 0) + it.duration_sec;
+      }
+    });
+    const total = Object.values(bySub).reduce((a, b) => a + b, 0);
+    if (!total) { $("trendChartBox").innerHTML = '<div class="chart-empty">这段时间没有记录</div>'; return; }
+    $("trendChartBox").innerHTML = '<div class="pie-wrap"><div class="pie-box" id="trendPieBox"></div><div style="flex:1" id="trendPieLegend"></div></div>';
+    renderPie(bySub, total, "trendPieBox", "trendPieLegend");
+  } catch (e) { toast(e.message, true); }
+}
+
+$("trendRange").onchange = () => loadTrend();
+document.querySelectorAll("button[data-chart]").forEach(b => {
+  b.onclick = () => { trendChart = b.dataset.chart; renderTrendChart(); };
+});
+
+/* =====================================================================
+   提醒（需求③⑦）：暂停 10 分钟 + 单段超 2 小时
+   双保险：系统通知 + 页面横幅
+   ===================================================================== */
+const PAUSE_REMIND_MS = 10 * 60 * 1000;
+const LONG_RUN_REMIND_MS = 2 * 3600 * 1000;
+
+let pauseReminded = false;
+let longRunReminded = false;
+
+function ensureNotifyPermission() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
+  }
+}
+
+function sendNotify(title, body) {
+  try {
+    if (("Notification" in window) && Notification.permission === "granted") {
+      new Notification(title, { body: body, tag: "gan-jiu-wan-le" });
+    }
+  } catch (e) { /* 通知失败不影响横幅 */ }
+}
+
+function showBanner(text, actions) {
+  let bar = $("reminderBar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "reminderBar";
+    bar.className = "reminder-bar";
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = '<span class="rb-text">' + text + '</span>' + actions;
+  bar.classList.add("show");
+}
+
+function hideBanner() {
+  const bar = $("reminderBar");
+  if (bar) bar.classList.remove("show");
+}
+
+function checkReminders() {
+  if (!state) return;
+
+  // ① 暂停超 10 分钟
+  if (state.state === "paused") {
+    if ((state.paused_total || 0) * 1000 >= PAUSE_REMIND_MS && !pauseReminded) {
+      pauseReminded = true;
+      sendNotify("暂停已经 10 分钟了", "还在学习吗？点「继续」接着计时。");
+      showBanner("⏸ 你已经暂停 10 分钟了，要继续吗？",
+        '<button class="btn btn-primary btn-sm" onclick="resumeFromBanner()">继续计时</button>' +
+        '<button class="btn btn-line btn-sm" onclick="hideBanner()">知道了</button>');
+    }
+  } else {
+    pauseReminded = false;
+  }
+
+  // ② 单段超 2 小时还没结束
+  if (state.state === "running" && (state.elapsed || 0) * 1000 >= LONG_RUN_REMIND_MS) {
+    if (!longRunReminded) {
+      longRunReminded = true;
+      sendNotify("这段已经学了 2 小时", "如果已经结束，记得点「结束并保存」。");
+      showBanner("⏱ 这段已经学了 " + fmtMinute(state.elapsed) + " 了，还在学吗？",
+        '<button class="btn btn-primary btn-sm" onclick="finishFromBanner()">结束并保存</button>' +
+        '<button class="btn btn-line btn-sm" onclick="hideBanner()">还在学</button>');
+    }
+  } else if (state.state !== "running") {
+    longRunReminded = false;
+  }
+}
+
+async function resumeFromBanner() {
+  hideBanner();
+  try { applyState(await api("/api/resume", { method: "POST" })); } catch (e) { toast(e.message, true); }
+}
+
+async function finishFromBanner() {
+  hideBanner();
+  const secs = state ? (state.elapsed || 0) : 0;
+  if (secs >= 2 * 3600) {
+    if (!confirm("这段已经学了 " + fmtMinute(secs) + "，确定要保存吗？")) return;
+  }
+  try {
+    const d = await api("/api/finish", { method: "POST" });
+    applyState(d);
+    toast("已保存：" + d.saved_duration);
+  } catch (e) { toast(e.message, true); }
+}
+
+setInterval(checkReminders, 20000);
+ensureNotifyPermission();
+
+/* ---------- 启动 ---------- */
+poll();
+setInterval(poll, 3000);
+loadSubjects();
+</script>
+</body>
+</html>
